@@ -1,0 +1,15 @@
+# BoT-SORT settings tuned for a library reading room (people sit or move slowly).
+# Same keys as Ultralytics' default botsort.yaml.
+tracker_type: botsort
+
+track_high_thresh: 0.30   # detections above this are matched first
+track_low_thresh: 0.10    # low-score detections get a second matching pass
+new_track_thresh: 0.35    # a new ID is created only if score is above this
+track_buffer: 60          # frames a lost track is remembered (temporary tracking loss)
+match_thresh: 0.80        # matching strictness (higher = easier to match)
+fuse_score: True          # combine detection score with IoU when matching
+
+gmc_method: sparseOptFlow # camera-motion compensation
+proximity_thresh: 0.5     # used only when ReID is on
+appearance_thresh: 0.8    # used only when ReID is on
+with_reid: False          # appearance matching off (faster, no extra model)

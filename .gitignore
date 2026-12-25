@@ -1,0 +1,25 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+
+# IDE settings
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated output
+output/*.mp4
+
+# OS files
+.DS_Store
+Thumbs.db
