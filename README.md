@@ -1,229 +1,163 @@
-# DL Assisted Seat Occupancy Monitoring for Library Reading Room
+# DL Assisted Seat Occupancy Monitoring for Library
 
-Final-year B.Tech Computer Science & Engineering project combining real-time computer vision, a Flask REST API, standalone MySQL Server 8.x, and a Material 3 Flutter Android application.
+## 1. About the Project
 
-> **Scope note:** This system estimates occupancy by detecting and tracking people present in the reading room (`Available Seats = Total Capacity − Occupied Seats`). It does not track individual physical chairs.
+The **DL Assisted Seat Occupancy Monitoring System** is a final-year B.Tech project that helps students check library seat availability using a mobile application.
 
----
+The system uses a camera and YOLO deep learning model to detect people in the library and calculate the current occupancy.
 
-## 1. System Architecture
+Students can check available seats without physically visiting the library.
 
-```text
-Laptop Webcam / Video File / RTSP CCTV
-  → Module 1: Video Acquisition        (video_acquisition/camera.py)
-  → Module 2: Video Processing         (video_processing/frame_processor.py)
-  → Module 3: Detection & Tracking     (YOLO11n + BoT-SORT)
-  → Module 4: Occupancy Calculation    (occupancy/occupancy_calculator.py, configurable grace period)
-  → Background Sync Thread (--sync-db) (backend/occupancy_sync.py, non-blocking)
-  → Module 6: Standalone MySQL 8.x     (database/ — library_occupancy_db)
-  → Module 5: Flask REST API           (backend/app.py, backend/routes.py)
-  → Module 7: Flutter Android App      (mobile_app/ — Student & Librarian portals)
-```
+## 2. Main Features
 
----
+- Real-time people detection using YOLO.
+- Live video processing using OpenCV.
+- Automatic occupancy calculation.
+- Display total, occupied, and available seats.
+- Student mobile application.
+- Librarian dashboard.
+- MySQL database for storing occupancy information.
+- Flask REST API for communication between modules.
 
-## 2. Project Structure
+## 3. Technologies Used
 
-```text
-Smart_library_Occupancy_Monitoring_System/
-├── config.py                      # Video source, YOLO11, BoT-SORT, capacity, grace settings
-├── main.py                        # Detection + tracking + occupancy CLI (supports --sync-db)
-├── requirements.txt               # Python dependencies
-├── .env.example                   # Environment template (copy to .env; never commit .env)
-├── video_acquisition/             # Module 1: webcam, video file, RTSP + reconnection
-├── video_processing/              # Module 2: validation, frame skipping, resize, HUD overlay
-├── detection/                     # Module 3: YOLO11 person detector (COCO class 0 only)
-├── tracking/                      # Module 3: BoT-SORT tracker + botsort_library.yaml
-├── models/                        # YOLO11 weights (yolo11n.pt)
-├── occupancy/                     # Module 4: head-count occupancy + grace period calculator
-├── database/                      # Module 6: schema.sql, db_config, db_connection, repository, init_db
-├── backend/                       # Module 5: Flask app factory, REST routes, API config, sync writer
-├── tests/                         # Python unit & live MySQL/Flask integration tests
-└── mobile_app/                    # Module 7: Flutter Android app (Material 3)
-    ├── lib/core/                  # Theme, settings, formatters
-    ├── lib/models/                # ApiResponse, HealthStatus, OccupancySnapshot, History, LibraryConfig
-    ├── lib/services/              # HTTP client, SharedPreferences, flutter_secure_storage
-    ├── lib/state/                 # OccupancyController & LibrarianController
-    ├── lib/widgets/               # Gauge card, KPI cards, fl_chart trend card, history tile, status views
-    ├── lib/screens/               # HomeShell, StudentDashboard, LibrarianLogin/Dashboard/Config
-    └── test/                      # Dart unit & widget tests
-```
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| YOLO11 | Person detection |
+| OpenCV | Video processing |
+| PyTorch | Deep learning model |
+| Flask | Backend API |
+| MySQL 8.x | Database |
+| Flutter | Android application |
+| Dart | Mobile app development |
 
----
+## 4. How the System Works
 
-## 3. Prerequisites
+1. A camera captures live video of the library.
+2. OpenCV processes the video frames.
+3. YOLO detects people present in the reading room.
+4. The system calculates occupied and available seats.
+5. Flask sends the occupancy information to MySQL.
+6. The Flutter application retrieves the latest information through the API.
+7. Students and librarians can view library occupancy.
 
-| Component | Version / Notes |
-| :--- | :--- |
-| **Python** | 3.10+ (project venv currently uses Python `3.13.1`, CPU-mode PyTorch) |
-| **MySQL Server** | Standalone **MySQL Server 8.x** (Windows service `MySQL80`, configured port `3307`; do **not** use XAMPP/MariaDB) |
-| **MySQL GUI** | MySQL Workbench 8.0 (recommended) |
-| **Flutter SDK** | `3.47.5` (Dart `3.13.4`) |
-| **Android SDK** | Platform `android-35`+ / Android Studio + Java JDK |
+**Calculation:**
 
----
+Available Seats = Total Seats - Occupied Seats
 
-## 4. Installation & Configuration
+*Note: The current implementation estimates occupancy using the number of detected people. It does not identify individual physical chairs.*
 
-### A. Python Environment
+## 5. Project Modules
+
+1. Video Acquisition Module – Captures video from a webcam, video file, or CCTV.
+2. Video Processing Module – Processes video frames using OpenCV.
+3. Detection and Tracking Module – Detects and tracks people using YOLO11 and BoT-SORT.
+4. Occupancy Calculation Module – Calculates occupied and available seats.
+5. Flask Backend Module – Provides APIs for communication.
+6. MySQL Database Module – Stores library and occupancy information.
+7. Flutter Mobile Application – Provides Student and Librarian interfaces.
+
+## 6. Project Setup
+
+### Requirements
+
+- Python 3.10 or above
+- MySQL Server 8.x
+- Flutter SDK
+- Android Studio or VS Code
+- Android Emulator or Android Phone
+
+### Step 1: Setup Python
+
+Open the terminal in the project folder:
+
 ```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System"
 python -m venv venv
+```
+
+Install dependencies:
+
+```powershell
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### B. Standalone MySQL 8.x Setup
-Create a dedicated least-privilege database user in **MySQL Workbench 8.0** (connected as `root` on port `3307`):
+### Step 2: Setup MySQL
+
+Start the standalone MySQL Server.
+
+Create the database:
 
 ```sql
-CREATE DATABASE IF NOT EXISTS library_occupancy_db
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-CREATE USER IF NOT EXISTS 'lib_user'@'localhost'
-    IDENTIFIED BY 'YOUR_STRONG_PASSWORD';
-
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX
-    ON library_occupancy_db.*
-    TO 'lib_user'@'localhost';
-
-FLUSH PRIVILEGES;
+CREATE DATABASE library_occupancy_db;
 ```
 
-### C. Environment File (`.env`)
-Copy `.env.example` to `.env` and fill in your local values (**never commit `.env` or share secrets**):
+Copy `.env.example` to `.env` and configure your database username, password, and other settings.
 
-```powershell
-Copy-Item .env.example .env
-```
+Initialize the database:
 
-Required keys:
-- `DB_HOST=127.0.0.1`
-- `DB_PORT=3307`
-- `DB_NAME=library_occupancy_db`
-- `DB_USER=lib_user`
-- `DB_PASSWORD=<your local lib_user password>`
-- `DB_CONNECT_TIMEOUT=5`
-- `API_HOST=0.0.0.0`
-- `API_PORT=5000`
-- `API_DEBUG=false`
-- `API_KEY=<strong random key for PUT /api/library/config>` *(if empty, `PUT` fails closed with HTTP `503`)*
-- `LIBRARY_NAME=Main Reading Room` *(must match the `library_name` stored in MySQL `library_config`)*
-- `DB_SYNC_CURRENT_INTERVAL=2.0`
-- `DB_SYNC_HISTORY_INTERVAL=30.0`
-- `DB_SYNC_MIN_HISTORY_COOLDOWN=5.0`
-
-Initialize the schema and default seed row (safe to run multiple times):
 ```powershell
 .\venv\Scripts\python.exe -m database.init_db
 ```
-*(Or import `database/schema.sql` via MySQL Workbench.)*
 
-### D. Flutter Dependencies
+### Step 3: Setup Flutter
+
+Open the mobile application folder:
+
 ```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System\mobile_app"
+cd mobile_app
 flutter pub get
 ```
 
----
+## 7. Run the Project
 
-## 5. Running the Complete System
+Run each component in a separate terminal.
 
-**Terminal 1 — Start the Flask Backend API** (ensure Windows service `MySQL80` is running):
+**Terminal 1 – Start Flask Backend**
+
 ```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System"
-.\venv\Scripts\python.exe -m backend.app
+python -m backend.app
 ```
 
-**Terminal 2 — Start Live Webcam Detection with Background MySQL Sync:**
+**Terminal 2 – Start Occupancy Detection**
+
 ```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System"
-.\venv\Scripts\python.exe main.py --sync-db
+python main.py --sync-db
 ```
 
-Useful `main.py` options:
-- `--source-type webcam | video | rtsp` (defaults to `webcam`)
-- `--video path/to/video.mp4`
-- `--capacity 200 --grace 5`
-- `--no-display --no-save --max-frames 30` (quick headless test)
-- Window keys: `q` / `ESC` quit · `p` pause/resume · `s` save snapshot to `output/`
+**Terminal 3 – Start Android Application**
 
-**Terminal 3 — Run the Flutter Android App:**
 ```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System\mobile_app"
+cd mobile_app
 flutter run
 ```
-- **Android Emulator:** default URL is `http://10.0.2.2:5000`.
-- **Physical Android Phone (same Wi-Fi):** tap the gear icon (⚙) in the Student tab and enter `http://<YOUR_LAPTOP_LAN_IP>:5000`, then tap **Test Connection** → **Save & Refresh**.
-- **Librarian Login:** open the **Librarian** tab and enter your `.env` `API_KEY`. The key is verified with Flask (`PUT /api/library/config` returning `200`) before being stored encrypted in Android Keystore via `flutter_secure_storage`.
 
----
+For an Android emulator, the default API address is:
 
-## 6. REST API Endpoints
-
-All responses use a uniform JSON envelope:
-```json
-{
-  "success": true,
-  "message": "...",
-  "data": {}
-}
-```
-
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Checks Flask and live MySQL connectivity (`200` / `503`) |
-| `GET` | `/api/occupancy/current` | Public | Latest occupancy snapshot (`?library_name=...` optional) |
-| `GET` | `/api/occupancy/history` | Public | Historical records, newest → oldest (`?limit=50`, range `1..1000`, `?library_name=...` optional) |
-| `GET` | `/api/library/config` | Public | Current `library_name`, `total_seats`, `grace_period_seconds` |
-| `PUT` | `/api/library/config` | `X-API-Key` | Updates `total_seats` (`int > 0`), `grace_period_seconds` (`>= 0`), and/or `library_name` (`1..100` chars). Recalculates `current_occupancy` atomically when capacity changes. Fails closed (`503`) if `API_KEY` is unset; returns `401` on invalid/missing key. |
-
-> **Important note on renaming the reading room:** The Flutter app persists a renamed `library_name` locally and passes `?library_name=...` to every API request. If you permanently rename the library via the app (e.g., to `TKIET Library`), also update `LIBRARY_NAME` in `.env` so `main.py --sync-db` and default API calls target the same row instead of creating a duplicate entry.
-
----
-
-## 7. Building & Installing the Android APK
-
-Build debug APK:
-```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System\mobile_app"
-flutter build apk --debug
-```
-
-Output location:
 ```text
-mobile_app\build\app\outputs\flutter-apk\app-debug.apk
+http://10.0.2.2:5000
 ```
 
-Install via ADB on a running emulator or USB-connected Android phone:
+## 8. Testing
+
+Run Python tests:
+
 ```powershell
-adb install -r "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System\mobile_app\build\app\outputs\flutter-apk\app-debug.apk"
+python -m unittest discover -s tests -v
 ```
 
----
+Check Flutter code:
 
-## 8. Testing Commands
-
-**Python (Modules 1–4, MySQL integration, Flask API & sync writer):**
 ```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System"
-.\venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-**Flutter (static analysis & unit/widget tests):**
-```powershell
-cd "E:\mega project\projectCode\Smart_library_Occupancy_Monitoring_System\mobile_app"
 flutter analyze
+```
+
+Run Flutter tests:
+
+```powershell
 flutter test
 ```
 
----
+## 9. Project Objective
 
-## 9. Troubleshooting
-
-- **MySQL connection refused on port 3307:** Start the Windows service `MySQL80` (`services.msc` or `Start-Service MySQL80`).
-- **Flask `PUT /api/library/config` returns `503`:** Ensure `API_KEY` is set in `.env` and restart `python -m backend.app`.
-- **Android Emulator cannot reach Flask:** Verify Flask runs on `0.0.0.0:5000` and use `http://10.0.2.2:5000`.
-- **Physical phone cannot reach Flask:** Connect phone and laptop to the same Wi-Fi, allow TCP port `5000` in Windows Defender Firewall, and use `http://<LAN_IP>:5000`.
-- **Cross-drive Kotlin cache error on Windows:** Already fixed via `kotlin.incremental=false` and `-Xmx2G` in `mobile_app/android/gradle.properties`.
-- **Camera busy error:** Close Teams/Zoom/browser camera tabs before running `main.py --sync-db`.
+The main objective of this project is to reduce students' time spent searching for available seats and make library occupancy monitoring easier through deep learning, database integration, and a mobile application.
